@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h4 class="card-title">Enter OTP</h4>
+        <p>We've sent a one-time code to your email. It expires in 2 minutes.</p>
+        <form method="post" action="/verify-otp" id="otpForm">
+          <div class="mb-3">
+            <label class="form-label">OTP</label>
+            <input name="otp" class="form-control" required>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>Resend available in <span id="resendCountdown">{{ resend_wait }}</span>s</div>
+            <button id="resendBtn" type="button" class="btn btn-link">Resend OTP</button>
+          </div>
+          <button class="btn btn-success w-100" type="submit">Verify & Login</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  const resendWait = parseInt('{{ resend_wait }}' || '0');
+  let wait = resendWait;
+  const btn = document.getElementById('resendBtn');
+  const countdown = document.getElementById('resendCountdown');
+  function update(){
+    countdown.textContent = wait;
+    if(wait<=0){ btn.disabled=false; btn.textContent='Resend OTP'; }
+    else{ btn.disabled=true; btn.textContent='Resend OTP ('+wait+'s)'; wait--; }
+  }
+  update();
+  const iv = setInterval(()=>{ if(wait<=0) clearInterval(iv); update(); },1000);
+  btn.addEventListener('click', ()=>{
+    btn.disabled=true;
+    fetch('/resend-otp',{method:'POST'}).then(r=>r.json()).then(j=>{
+      if(j.ok){ alert('OTP resent' + (j.demo_otp ? '\nDemo OTP: '+j.demo_otp : '')); wait = j.wait; update(); const iv2=setInterval(()=>{ if(wait<=0) clearInterval(iv2); update(); },1000); }
+      else if(j.msg==='cooldown'){ alert('Please wait '+j.wait+' seconds'); wait=j.wait; update(); }
+      else alert('Error: '+j.msg);
+    });
+  });
+</script>
+{% endblock %}
